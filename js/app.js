@@ -1,6 +1,7 @@
 ﻿/* Work Order Evidence app - screens and behaviour. */
 (function () {
   const C = WO.config, L = C.limits;
+  const ICLOUD_TIP = 'No signal: only photos stored on this device can be added. Photos kept in iCloud (older photos, if "Optimise iPhone Storage" is on) will not come through until you have signal. Photos you took on this device today will work.';
   const $app = document.getElementById('app');
   const S = { screen: 'home', job: null, parent: null, jobs: [], busy: null, errors: [], recording: null };
   const urlCache = new Map();
@@ -299,6 +300,7 @@
       ${fromParent}
       <div class="btnrow"><button type="button" class="btn primary" data-act="pick" data-input="in-photos">+ Add photos from gallery</button>
         ${ph.length > 1 ? '<button type="button" class="btn" data-act="psort">Sort by time taken</button>' : ''}</div>
+      ${navigator.onLine ? '' : `<p class="warn sm">${ICLOUD_TIP}</p>`}
       <p class="muted sm">${info}</p>
       <div class="pgrid">${cards.join('')}</div></section>`;
   }
@@ -793,6 +795,12 @@
     if (!used) await WO.store.deleteBlob(blobId);
   }
 
+  // iPhone/iPad with "Optimise iPhone Storage": photos kept only in iCloud can't be fetched with no signal,
+  // and the picker then returns nothing (no error). Tell the tech why instead of failing silently.
+  document.addEventListener('cancel', e => {
+    const el = e.target;
+    if (el && el.type === 'file' && /^in-(photos|scan-gal)$/.test(el.id) && !navigator.onLine) toast(ICLOUD_TIP, 9000);
+  }, true);
   window.addEventListener('online', () => { render(); runQueue(); });
   window.addEventListener('offline', () => render());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); else runQueue(); });

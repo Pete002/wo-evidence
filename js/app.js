@@ -477,12 +477,12 @@
         const r = await WO.images.processPhoto(list[i]);
         const blobId = await WO.store.putBlob(r.blob);
         S.job.photos.push({ id: WO.store.uid('p_'), blobId, size: r.blob.size, w: r.width, h: r.height, taken: r.taken, takenSource: r.takenSource, gps: r.gps, tag: '', caption: '', originalName: r.originalName, pickOrder: Date.now() + i });
-      } catch (e) { failed.push(list[i].name || `photo ${i + 1}`); }
+      } catch (e) { failed.push(`${list[i].name || 'photo ' + (i + 1)} [${list[i].type || 'unknown type'}: ${e && e.message || e}]`); }
     }
     if (!S.job.manualOrder) sortByTime();
     busy(null);
     await saveNow();
-    if (failed.length) toast(`Could not read: ${failed.join(', ')}. ${failed.length ? 'HEIC photos on a PC need converting to JPEG.' : ''}`, 7000);
+    if (failed.length) toast(`${list.length - failed.length} of ${list.length} photos added. Could not read: ${failed.join('; ')}`, 10000);
     render();
   }
   function sortByTime() {
@@ -572,7 +572,19 @@
     const el = e.target;
     if (el.type === 'checkbox' && el.dataset.bind && S.job) { setPath(S.job, el.dataset.bind, el.checked); saveSoon(); }
     if (el.type === 'file' && el.files && el.files.length) {
-      const files = Array.from(el.files); el.value = '';
+      // iPhone/iPad: gallery picks are temporary files that can vanish once the picker is reset,
+      // so copy each one into memory first and only clear the picker afterwards.
+      const picked = Array.from(el.files);
+      busy(`Reading ${picked.length} file${picked.length > 1 ? 's' : ''}...`);
+      const files = [], unread = [];
+      for (const f of picked) {
+        try { files.push(new File([await f.arrayBuffer()], f.name || 'photo.jpg', { type: f.type, lastModified: f.lastModified })); }
+        catch (err) { unread.push((f.name || 'file') + ' (' + (err && err.name || 'error') + ')'); }
+      }
+      busy(null);
+      el.value = '';
+      if (unread.length) toast(`Could not open: ${unread.join(', ')}`, 8000);
+      if (!files.length) return;
       if (el.id === 'in-photos') await addPhotos(files);
       else if (el.id === 'in-pdf') await addPdf(files);
       else await addScan(files);

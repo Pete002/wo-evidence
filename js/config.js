@@ -1,10 +1,10 @@
-/* Work Order Evidence app - configuration.
+﻿/* Work Order Evidence app - configuration.
    Edit this file to change sites, limits or the Microsoft 365 connection. */
 window.WO = window.WO || {};
 
 WO.config = {
   appName: 'WO Evidence',
-  version: '0.1.0',
+  version: '0.1.1',
   orgName: 'WaterNSW',
 
   // Sites: code is used in file names, folder maps to the repository folder for later filing.

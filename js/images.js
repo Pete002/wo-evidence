@@ -87,10 +87,21 @@ WO.images = (function () {
     });
   }
 
+  // Decode with <img> first (respects photo rotation); fall back to createImageBitmap.
+  async function decode(blob) {
+    try { const { img, url } = await loadImage(blob); return { img, w0: img.naturalWidth, h0: img.naturalHeight, done: () => URL.revokeObjectURL(url) }; }
+    catch (e) {
+      if (!self.createImageBitmap) throw e;
+      const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' }).catch(() => { throw e; });
+      return { img: bmp, w0: bmp.width, h0: bmp.height, done: () => bmp.close && bmp.close() };
+    }
+  }
+
   async function resize(blob, maxEdge, quality, opts) {
-    const { img, url } = await loadImage(blob);
+    const d = await decode(blob);
+    const img = d.img;
     try {
-      const w0 = img.naturalWidth, h0 = img.naturalHeight;
+      const w0 = d.w0, h0 = d.h0;
       const scale = Math.min(1, maxEdge / Math.max(w0, h0));
       const w = Math.round(w0 * scale), h = Math.round(h0 * scale);
       const c = document.createElement('canvas');
@@ -102,7 +113,7 @@ WO.images = (function () {
       const out = await canvasToJpeg(c, quality);
       c.width = c.height = 0; // free memory on iOS
       return { blob: out, width: w, height: h };
-    } finally { URL.revokeObjectURL(url); }
+    } finally { d.done(); }
   }
 
   // Process a picked photo: returns stored-ready info (top quality level).

@@ -94,6 +94,36 @@
     </header>`;
   }
 
+  // Message text for the share menu / Teams, e.g. "WO99002 - Work Order Completion Report (Part 1 of 2)".
+  function shareTitle(fileName) {
+    const n = fileName.replace(/\.pdf$/i, '');
+    const ref = n.startsWith('WR_') ? n.replace(/_WorkRequest.*$/, '') : n.split('_')[0];
+    const part = (n.match(/_Part(\d+)of(\d+)$/) || []);
+    const partTxt = part.length ? ` (Part ${part[1]} of ${part[2]})` : '';
+    if (/_Report(_Part\d+of\d+)?$/.test(n)) return `${ref} - Work Order Completion Report${partTxt}`;
+    if (/_WorkRequest(_Part\d+of\d+)?$/.test(n)) return `${ref} - Work Request${partTxt}`;
+    const att = n.match(/_Attachment(\d+)$/);
+    if (att) return `${ref} - Attachment ${att[1]}`;
+    return n;
+  }
+
+  // In-app PDF viewer (iPhone/iPad home-screen apps can't open a PDF in a new tab).
+  function showViewer(file) {
+    const url = URL.createObjectURL(file.blob);
+    const v = document.createElement('div');
+    v.className = 'viewer';
+    v.innerHTML = `<div class="viewer-bar"><button type="button" class="tb-btn" data-v="close">&larr; Close</button>
+      <span class="viewer-name">${esc(shareTitle(file.name))}</span>
+      <button type="button" class="tb-btn" data-v="share">Share</button></div>
+      <iframe title="PDF preview" src="${url}"></iframe>`;
+    v.addEventListener('click', async e => {
+      const b = e.target.closest('[data-v]'); if (!b) return;
+      if (b.dataset.v === 'close') { v.remove(); URL.revokeObjectURL(url); }
+      else { try { await WO.send.share([file], shareTitle(file.name)); } catch (err) { if (err && err.name !== 'AbortError') toast('Share failed: ' + err.message, 6000); } }
+    });
+    document.body.appendChild(v);
+  }
+
   function jobTitle(j) {
     if (j.type === 'report') return (j.woNumber ? 'WO' + String(j.woNumber).replace(/^WO/i, '') : 'Report (no WO no.)');
     return j.title || 'Work Request';
@@ -671,9 +701,9 @@
         const chosen = act === 'share-all' ? metas : [metas[+d.i]];
         const files = [];
         for (const m of chosen) files.push({ name: m.name, blob: await WO.store.getBlob(m.blobId) });
-        if (act === 'open-file') { const u = URL.createObjectURL(files[0].blob); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); break; }
+        if (act === 'open-file') { showViewer(files[0]); break; }
         try {
-          const r = await WO.send.share(files, jobTitle(j));
+          const r = await WO.send.share(files, files.map(f => shareTitle(f.name)).join('\n'));
           if (r === 'downloaded') toast('Saved to your Downloads folder.');
         } catch (err) { if (err && err.name !== 'AbortError') toast('Share failed: ' + err.message, 6000); }
         break;

@@ -100,7 +100,10 @@ WO.pdf = (function () {
     newPage(title) {
       this.page = this.pdf.addPage(A4);
       const p = this.page, f = this.f;
-      p.drawText(clean(WO.config.orgName), { x: this.W - M - f.bold.widthOfTextAtSize(WO.config.orgName, 20), y: this.H - M - 18, size: 20, font: f.bold, color: BLUE });
+      if (f.logo) {
+        const h = 32, w = h * f.logo.width / f.logo.height;
+        p.drawImage(f.logo, { x: this.W - M - w, y: this.H - M - 28, width: w, height: h });
+      } else p.drawText(clean(WO.config.orgName), { x: this.W - M - f.bold.widthOfTextAtSize(WO.config.orgName, 20), y: this.H - M - 18, size: 20, font: f.bold, color: BLUE });
       p.drawText(clean(title || this.title), { x: M, y: this.H - M - 20, size: 18, font: f.bold, color: DARK });
       if (this.subtitle) p.drawText(clean(this.subtitle), { x: M, y: this.H - M - 36, size: 10, font: f.reg, color: MID });
       p.drawLine({ start: { x: M, y: this.H - M - 44 }, end: { x: this.W - M, y: this.H - M - 44 }, thickness: 1, color: BLUE });
@@ -194,7 +197,19 @@ WO.pdf = (function () {
   async function newDoc() {
     const pdf = await PDFDocument.create();
     const fonts = { reg: await pdf.embedFont(StandardFonts.Helvetica), bold: await pdf.embedFont(StandardFonts.HelveticaBold) };
+    const logo = await logoBytes();
+    if (logo) { try { fonts.logo = await pdf.embedPng(logo); } catch (e) { /* fall back to text */ } }
     return { pdf, fonts };
+  }
+
+  // Organisation logo for the page header (kept offline by the service worker).
+  let _logo;
+  async function logoBytes() {
+    if (_logo === undefined) {
+      try { const r = await fetch(WO.config.logo || 'icons/logo-waternsw.png'); _logo = r.ok ? new Uint8Array(await r.arrayBuffer()) : null; }
+      catch (e) { _logo = null; }
+    }
+    return _logo;
   }
 
   function addFooters(pdf, fonts, text) {

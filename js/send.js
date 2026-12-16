@@ -7,7 +7,7 @@ WO.send = (function () {
   async function share(files, title) {
     const fileObjs = files.map(f => new File([f.blob], f.name, { type: 'application/pdf' }));
     if (navigator.canShare && navigator.canShare({ files: fileObjs })) {
-      await navigator.share({ files: fileObjs, title });
+      await navigator.share({ files: fileObjs, title, text: title });
       return 'shared';
     }
     // Fallback (older desktop browsers): save each file to Downloads.

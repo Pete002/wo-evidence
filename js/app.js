@@ -1,4 +1,4 @@
-/* Work Order Evidence app - screens and behaviour. */
+﻿/* Work Order Evidence app - screens and behaviour. */
 (function () {
   const C = WO.config, L = C.limits;
   const $app = document.getElementById('app');
@@ -154,7 +154,7 @@
         box.appendChild(slot);
         slots.push({ slot, page, scale, drawn: false, task: null });
       }
-      count.textContent = ` · ${doc.numPages} page${doc.numPages > 1 ? 's' : ''}`;
+      count.textContent = ` Â· ${doc.numPages} page${doc.numPages > 1 ? 's' : ''}`;
       const draw = async s => {
         if (s.drawn) return; s.drawn = true;
         const vp = s.page.getViewport({ scale: s.scale * dpr });
@@ -204,7 +204,7 @@
     const list = (title, arr, empty) => `<h2>${title}</h2>${arr.length ? `<div class="cards">${arr.map(card).join('')}</div>` : `<p class="muted">${empty}</p>`}`;
     return `
       <div class="start">
-        <button class="big primary" data-act="new-report"><span class="big-ico">&#128203;</span>Work Order Report</button>
+        <button class="big primary" data-act="new-report"><span class="big-ico">&#128203;</span>Work Order Completion Report</button>
         <button class="big" data-act="new-wr"><span class="big-ico">&#128295;</span>Work Request only</button>
       </div>
       ${ready.length ? `<div class="banner warn">${ready.length} job${ready.length > 1 ? 's' : ''} built and waiting to be sent or shared.</div>` : ''}
@@ -336,7 +336,7 @@
         <button type="button" class="x" data-act="del-fu" data-id="${f.id}" aria-label="Delete">&times;</button></div>`;
     }).join('');
     return `${crewList()}
-      <h1>Work Order Report</h1>
+      <h1>Work Order Completion Report</h1>
       ${errorsBox()}
       <section class="card"><h3>Job</h3>
         <div class="row2">${field('Work Order No.', 'woNumber', { required: true, ph: 'e.g. 99001', mode: 'numeric' })}${field('Date completed', 'dateCompleted', { type: 'date' })}</div>

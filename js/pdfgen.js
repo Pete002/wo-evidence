@@ -1,4 +1,4 @@
-/* PDF builder: Work Order Report and Maintenance Work Request PDFs, built fully on the device.
+﻿/* PDF builder: Work Order Report and Maintenance Work Request PDFs, built fully on the device.
    Rules: max 25 photos and max 10 MB per PDF; photos are compressed step by step (never below 1600 px)
    and the job is split into Part 1 of N when needed. Small attachments go inside, big ones go separate. */
 WO.pdf = (function () {
@@ -12,14 +12,14 @@ WO.pdf = (function () {
   const LINE = rgb(0.55, 0.55, 0.55);
 
   // ---------- helpers ----------
-  const CP1252 = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
+  const CP1252 = 'â‚¬â€šÆ’â€žâ€¦â€ â€¡Ë†â€°Å â€¹Å’Å½â€˜â€™â€œâ€â€¢â€“â€”Ëœâ„¢Å¡â€ºÅ“Å¾Å¸';
   function clean(s) {
     s = (s == null ? '' : String(s)).replace(/\r\n?/g, '\n').replace(/\t/g, '    ');
     let out = '';
     for (const ch of s) {
       const c = ch.codePointAt(0);
       if (ch === '\n' || (c >= 0x20 && c <= 0x7e) || (c >= 0xa0 && c <= 0xff) || CP1252.includes(ch)) out += ch;
-      else if (ch === '✓' || ch === '✔') out += 'Yes';
+      else if (ch === 'âœ“' || ch === 'âœ”') out += 'Yes';
       else out += '?';
     }
     return out;
@@ -438,7 +438,7 @@ WO.pdf = (function () {
     const parent = opts.parent || null;
     const n = names(job, parent);
     const isReport = job.type === 'report';
-    const title = isReport ? 'Work Order Report' : 'Maintenance Work Request';
+    const title = isReport ? 'Work Order Completion Report' : 'Maintenance Work Request';
     const builtAt = opts.builtAt || new Date().toISOString();
     const site = siteOf(parent || job);
     const photos = (job.photos || []).map((p, i) => Object.assign({}, p, {

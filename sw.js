@@ -1,9 +1,9 @@
 ﻿/* Offline support: keep a copy of the app on the device so it opens with no signal.
    Bump VERSION whenever files change so devices pick up the update next time they are online. */
-const VERSION = 'wo-evidence-0.1.2';
+const VERSION = 'wo-evidence-0.1.3';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
-  'vendor/pdf-lib.min.js',
+  'vendor/pdf-lib.min.js', 'vendor/pdf.min.mjs', 'vendor/pdf.worker.min.mjs',
   'js/config.js', 'js/store.js', 'js/images.js', 'js/pdfgen.js', 'js/send.js', 'js/app.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/logo-waternsw.png'
 ];

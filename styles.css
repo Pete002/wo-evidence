@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --blue: #006bb5; --blue-d: #00508a; --blue-l: #e6f1fa;
   --ink: #1d2733; --muted: #5d6b7a; --line: #d5dde5; --bg: #f3f6f9; --card: #fff;
   --ok: #1d7a3d; --ok-l: #e5f4ea; --warn: #8a5a00; --warn-l: #fff4dc; --err: #b3261e; --err-l: #fde8e6;
@@ -112,4 +112,8 @@ details summary { cursor: pointer; font-weight: 600; color: var(--blue); padding
 .viewer { position: fixed; inset: 0; z-index: 60; background: #fff; display: flex; flex-direction: column; }
 .viewer-bar { display: flex; align-items: center; gap: 8px; background: #006bb5; color: #fff; padding: 8px 10px; padding-top: calc(8px + env(safe-area-inset-top)); }
 .viewer-name { flex: 1; font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
-.viewer iframe { flex: 1; width: 100%; border: 0; }
+.viewer-pages { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #5b6670; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.viewer-page { background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); flex: none; }
+.viewer-msg { color: #fff; text-align: center; margin: 24px 12px; }
+.viewer-count { font-weight: 400; opacity: .85; }
+.viewer-pages iframe { width: 100%; flex: 1; min-height: 70vh; border: 0; background: #fff; }

@@ -1,4 +1,4 @@
-# WO Evidence (v0.1.0, first test build)
+﻿# WO Evidence (v0.1.0, first test build)
 
 An offline web app for field techs to build a **Work Order Report PDF** (report + photos + attachments)
 and linked **Maintenance Work Request PDFs** on iPhone, iPad or PC, with no signal needed.
@@ -21,7 +21,9 @@ and linked **Maintenance Work Request PDFs** on iPhone, iPad or PC, with no sign
 - `index.html`, `styles.css`, `manifest.webmanifest`, `sw.js` (offline cache), `icons/`
 - `js/config.js` - sites, limits, photo levels, Microsoft 365 settings (edit here)
 - `js/app.js` screens, `js/pdfgen.js` PDFs, `js/images.js` photos, `js/store.js` storage, `js/send.js` sending
-- `vendor/pdf-lib.min.js` - pdf-lib 1.17.1 (MIT licence), bundled so it works offline
+- `vendor/pdf-lib.min.js` - pdf-lib 1.17.1 (MIT licence), builds the PDFs
+- `vendor/pdf.min.mjs`, `vendor/pdf.worker.min.mjs` - pdf.js 4.10.38 legacy build (Mozilla, Apache 2.0, see `vendor/pdfjs-LICENSE.txt`), draws PDF pages in the in-app viewer
+- Both are bundled so the app works offline; users never download them separately
 
 ## Hosting
 Any static web host over HTTPS (e.g. GitHub Pages for testing; Azure Static Web Apps for WaterNSW).

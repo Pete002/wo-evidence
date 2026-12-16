@@ -117,3 +117,5 @@ details summary { cursor: pointer; font-weight: 600; color: var(--blue); padding
 .viewer-msg { color: #fff; text-align: center; margin: 24px 12px; }
 .viewer-count { font-weight: 400; opacity: .85; }
 .viewer-pages iframe { width: 100%; flex: 1; min-height: 70vh; border: 0; background: #fff; }
+
+p.warn { background: var(--warn-l); color: var(--warn); border-radius: 8px; padding: 8px 10px; margin: 8px 0; }

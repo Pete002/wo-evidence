@@ -107,21 +107,79 @@
     return n;
   }
 
-  // In-app PDF viewer (iPhone/iPad home-screen apps can't open a PDF in a new tab).
-  function showViewer(file) {
-    const url = URL.createObjectURL(file.blob);
+  // In-app PDF viewer. iPhone/iPad home-screen apps can't open a PDF in a new tab, and their built-in
+  // PDF display only shows page 1, so every page is drawn here with pdf.js (bundled, works offline).
+  let _pdfjs;
+  async function loadPdfjs() {
+    if (!_pdfjs) {
+      _pdfjs = await import(new URL('vendor/pdf.min.mjs', location.href).href);
+      _pdfjs.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf.worker.min.mjs', location.href).href;
+    }
+    return _pdfjs;
+  }
+
+  async function showViewer(file) {
     const v = document.createElement('div');
     v.className = 'viewer';
     v.innerHTML = `<div class="viewer-bar"><button type="button" class="tb-btn" data-v="close">&larr; Close</button>
-      <span class="viewer-name">${esc(shareTitle(file.name))}</span>
+      <span class="viewer-name">${esc(shareTitle(file.name))}<small class="viewer-count"></small></span>
       <button type="button" class="tb-btn" data-v="share">Share</button></div>
-      <iframe title="PDF preview" src="${url}"></iframe>`;
+      <div class="viewer-pages"><p class="viewer-msg">Opening...</p></div>`;
+    document.body.appendChild(v);
+    const box = v.querySelector('.viewer-pages'), count = v.querySelector('.viewer-count');
+    let doc = null, obs = null, url = null;
     v.addEventListener('click', async e => {
       const b = e.target.closest('[data-v]'); if (!b) return;
-      if (b.dataset.v === 'close') { v.remove(); URL.revokeObjectURL(url); }
-      else { try { await WO.send.share([file], shareTitle(file.name)); } catch (err) { if (err && err.name !== 'AbortError') toast('Share failed: ' + err.message, 6000); } }
+      if (b.dataset.v === 'close') {
+        if (obs) obs.disconnect();
+        if (doc) doc.destroy();
+        if (url) URL.revokeObjectURL(url);
+        v.remove();
+      } else { try { await WO.send.share([file], shareTitle(file.name)); } catch (err) { if (err && err.name !== 'AbortError') toast('Share failed: ' + err.message, 6000); } }
     });
-    document.body.appendChild(v);
+    try {
+      const pdfjs = await loadPdfjs();
+      doc = await pdfjs.getDocument({ data: new Uint8Array(await file.blob.arrayBuffer()), isEvalSupported: false }).promise;
+      box.innerHTML = '';
+      const cssW = Math.min(box.clientWidth - 16, 900);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const slots = [];
+      for (let i = 1; i <= doc.numPages; i++) {
+        const page = await doc.getPage(i);
+        const vp1 = page.getViewport({ scale: 1 });
+        const scale = cssW / vp1.width;
+        const slot = document.createElement('div');
+        slot.className = 'viewer-page'; slot.dataset.n = i;
+        slot.style.width = cssW + 'px'; slot.style.height = Math.round(vp1.height * scale) + 'px';
+        box.appendChild(slot);
+        slots.push({ slot, page, scale, drawn: false, task: null });
+      }
+      count.textContent = ` · ${doc.numPages} page${doc.numPages > 1 ? 's' : ''}`;
+      const draw = async s => {
+        if (s.drawn) return; s.drawn = true;
+        const vp = s.page.getViewport({ scale: s.scale * dpr });
+        const c = document.createElement('canvas');
+        c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+        c.style.width = '100%'; c.style.height = '100%';
+        s.task = s.page.render({ canvasContext: c.getContext('2d'), viewport: vp });
+        try { await s.task.promise; s.slot.replaceChildren(c); } catch (err) { s.drawn = false; }
+      };
+      const release = s => { // free memory for pages far off screen (iPhones have little canvas memory)
+        if (!s.drawn) return;
+        if (s.task) s.task.cancel();
+        const c = s.slot.querySelector('canvas'); if (c) { c.width = c.height = 0; }
+        s.slot.replaceChildren(); s.drawn = false;
+      };
+      obs = new IntersectionObserver(entries => entries.forEach(en => {
+        const s = slots[+en.target.dataset.n - 1];
+        if (en.isIntersecting) draw(s); else release(s);
+      }), { root: box, rootMargin: '1500px 0px' });
+      slots.forEach(s => obs.observe(s.slot));
+    } catch (err) {
+      // fallback: the device's own PDF display (may show page 1 only on iPhone)
+      url = URL.createObjectURL(file.blob);
+      box.innerHTML = `<p class="viewer-msg">Could not draw the pages here (${esc(err && err.message || 'error')}). Use Share to open it in another app.</p><iframe title="PDF preview" src="${url}"></iframe>`;
+    }
   }
 
   function jobTitle(j) {

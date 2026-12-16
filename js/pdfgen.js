@@ -105,7 +105,16 @@ WO.pdf = (function () {
         p.drawImage(f.logo, { x: this.W - M - w, y: this.H - M - 28, width: w, height: h });
       } else p.drawText(clean(WO.config.orgName), { x: this.W - M - f.bold.widthOfTextAtSize(WO.config.orgName, 20), y: this.H - M - 18, size: 20, font: f.bold, color: BLUE });
       p.drawText(clean(title || this.title), { x: M, y: this.H - M - 20, size: 18, font: f.bold, color: DARK });
-      if (this.subtitle) p.drawText(clean(this.subtitle), { x: M, y: this.H - M - 36, size: 10, font: f.reg, color: MID });
+      if (this.subtitle) {
+        // keep clear of the logo: shorten a long description with "..."
+        const maxW = this.cw - (f.logo ? 32 * f.logo.width / f.logo.height + 12 : 0);
+        let s = clean(this.subtitle);
+        if (f.bold.widthOfTextAtSize(s, 10) > maxW) {
+          while (s.length > 4 && f.bold.widthOfTextAtSize(s + '...', 10) > maxW) s = s.slice(0, -1);
+          s = s.trimEnd() + '...';
+        }
+        p.drawText(s, { x: M, y: this.H - M - 36, size: 10, font: f.bold, color: MID });
+      }
       p.drawLine({ start: { x: M, y: this.H - M - 44 }, end: { x: this.W - M, y: this.H - M - 44 }, thickness: 1, color: BLUE });
       this.y = this.H - M - 56;
       return p;
@@ -477,7 +486,10 @@ WO.pdf = (function () {
       const part = parts[k];
       const isLast = k === parts.length - 1;
       const { pdf, fonts } = await newDoc();
-      const lay = new Layout(pdf, fonts, title, totalParts > 1 ? `Part ${k + 1} of ${totalParts}` : '');
+      // Subtitle under the heading on every page: "WO99001 - Inspect and service generator - Part 1 of 2"
+      const desc = String((isReport ? job.woDescription : job.title) || '').trim().replace(/\s+/g, ' ');
+      const sub = [n.ref, desc, totalParts > 1 ? `Part ${k + 1} of ${totalParts}` : ''].filter(Boolean).join('  -  ');
+      const lay = new Layout(pdf, fonts, title, sub);
       const partPhotos = photos.slice(part.start, part.start + part.count);
       // attachments placed inside the last part only
       const partAtts = isLast ? atts.filter(a => inside.has(a.id)) : [];

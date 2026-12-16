@@ -4,7 +4,7 @@ window.WO = window.WO || {};
 
 WO.config = {
   appName: 'WO Evidence',
-  version: '0.1.5',
+  version: '0.1.6',
   orgName: 'WaterNSW',
 
   // Sites: code is used in file names, folder maps to the repository folder for later filing.

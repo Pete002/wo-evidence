@@ -95,16 +95,18 @@
     </header>`;
   }
 
-  // Message text for the share menu / Teams, e.g. "WO99002 - Work Order Completion Report (Part 1 of 2)".
-  function shareTitle(fileName) {
+  // Message text for the share menu / Teams,
+  // e.g. "WO99002 - Inspect and service generator - Work Order Completion Report (Part 1 of 2)".
+  function shareTitle(fileName, desc) {
     const n = fileName.replace(/\.pdf$/i, '');
     const ref = n.startsWith('WR_') ? n.replace(/_WorkRequest.*$/, '') : n.split('_')[0];
+    const d = desc ? ` - ${desc}` : '';
     const part = (n.match(/_Part(\d+)of(\d+)$/) || []);
     const partTxt = part.length ? ` (Part ${part[1]} of ${part[2]})` : '';
-    if (/_Report(_Part\d+of\d+)?$/.test(n)) return `${ref} - Work Order Completion Report${partTxt}`;
-    if (/_WorkRequest(_Part\d+of\d+)?$/.test(n)) return `${ref} - Work Request${partTxt}`;
+    if (/_Report(_Part\d+of\d+)?$/.test(n)) return `${ref}${d} - Work Order Completion Report${partTxt}`;
+    if (/_WorkRequest(_Part\d+of\d+)?$/.test(n)) return `${ref}${d} - Work Request${partTxt}`;
     const att = n.match(/_Attachment(\d+)$/);
-    if (att) return `${ref} - Attachment ${att[1]}`;
+    if (att) return `${ref}${d} - Attachment ${att[1]}`;
     return n;
   }
 
@@ -123,7 +125,7 @@
     const v = document.createElement('div');
     v.className = 'viewer';
     v.innerHTML = `<div class="viewer-bar"><button type="button" class="tb-btn" data-v="close">&larr; Close</button>
-      <span class="viewer-name">${esc(shareTitle(file.name))}<small class="viewer-count"></small></span>
+      <span class="viewer-name">${esc(shareTitle(file.name, file.desc))}<small class="viewer-count"></small></span>
       <button type="button" class="tb-btn" data-v="share">Share</button></div>
       <div class="viewer-pages"><p class="viewer-msg">Opening...</p></div>`;
     document.body.appendChild(v);
@@ -136,7 +138,7 @@
         if (doc) doc.destroy();
         if (url) URL.revokeObjectURL(url);
         v.remove();
-      } else { try { await WO.send.share([file], shareTitle(file.name)); } catch (err) { if (err && err.name !== 'AbortError') toast('Share failed: ' + err.message, 6000); } }
+      } else { try { await WO.send.share([file], shareTitle(file.name, file.desc)); } catch (err) { if (err && err.name !== 'AbortError') toast('Share failed: ' + err.message, 6000); } }
     });
     try {
       const pdfjs = await loadPdfjs();
@@ -183,6 +185,11 @@
     }
   }
 
+  // What the job is for: the Work Order Description (report) or the Work Description (work request).
+  function jobDesc(j) {
+    return String((j.type === 'report' ? j.woDescription : j.title) || '').trim().replace(/\s+/g, ' ');
+  }
+
   function jobTitle(j) {
     if (j.type === 'report') return (j.woNumber ? 'WO' + String(j.woNumber).replace(/^WO/i, '') : 'Report (no WO no.)');
     return j.title || 'Work Request';
@@ -198,7 +205,7 @@
       const kind = j.type === 'report' ? 'Report' : 'Work Request';
       const when = j.status === 'sent' ? `Sent ${WO.pdf.fmtDate(j.sentAt, true)}` : j.status === 'built' ? `Built ${WO.pdf.fmtDate(j.builtAt, true)}` : `Edited ${WO.pdf.fmtDate(j.updated, true)}`;
       return `<button class="job-card" data-act="open" data-id="${j.id}">
-        <span class="jc-title">${esc(jobTitle(j))}</span>
+        <span class="jc-title">${esc(jobTitle(j))}${j.type === 'report' && jobDesc(j) ? ` <span class="jc-desc">&ndash; ${esc(jobDesc(j))}</span>` : ''}</span>
         <span class="jc-sub">${kind} &middot; ${esc(site)} &middot; ${(j.photos || []).length} photos</span>
         <span class="jc-when">${esc(when)}</span></button>`;
     };
@@ -757,13 +764,13 @@
       }
       case 'share-all': case 'share-one': case 'open-file': {
         const kids = await WO.send.childJobs(j);
-        const metas = [...(j.outputs || []), ...kids.flatMap(k => k.outputs || [])];
+        const metas = [...(j.outputs || []).map(o => ({ ...o, desc: jobDesc(j) })), ...kids.flatMap(k => (k.outputs || []).map(o => ({ ...o, desc: jobDesc(k) })))];
         const chosen = act === 'share-all' ? metas : [metas[+d.i]];
         const files = [];
-        for (const m of chosen) files.push({ name: m.name, blob: await WO.store.getBlob(m.blobId) });
+        for (const m of chosen) files.push({ name: m.name, desc: m.desc, blob: await WO.store.getBlob(m.blobId) });
         if (act === 'open-file') { showViewer(files[0]); break; }
         try {
-          const r = await WO.send.share(files, files.map(f => shareTitle(f.name)).join('\n'));
+          const r = await WO.send.share(files, files.map(f => shareTitle(f.name, f.desc)).join('\n'));
           if (r === 'downloaded') toast('Saved to your Downloads folder.');
         } catch (err) { if (err && err.name !== 'AbortError') toast('Share failed: ' + err.message, 6000); }
         break;

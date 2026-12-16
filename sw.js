@@ -1,6 +1,6 @@
 ﻿/* Offline support: keep a copy of the app on the device so it opens with no signal.
    Bump VERSION whenever files change so devices pick up the update next time they are online. */
-const VERSION = 'wo-evidence-0.1.3';
+const VERSION = 'wo-evidence-0.1.4';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'vendor/pdf-lib.min.js', 'vendor/pdf.min.mjs', 'vendor/pdf.worker.min.mjs',

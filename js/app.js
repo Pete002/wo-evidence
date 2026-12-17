@@ -231,8 +231,14 @@
         <div class="area-wrap"><textarea data-bind="${path}" rows="${opts.rows || 3}" placeholder="${esc(opts.ph || '')}">${esc(v)}</textarea>
         <button type="button" class="mic ${S.recording === path ? 'rec' : ''}" data-act="mic" data-path="${path}" aria-label="Dictate">${S.recording === path ? '&#9632;' : '&#127908;'}</button></div></label>`;
     }
+    const input = `<input data-bind="${path}" type="${opts.type || 'text'}" value="${esc(opts.prefix ? stripPrefix(v, opts.prefix) : v)}" placeholder="${esc(opts.ph || '')}" ${opts.list ? `list="${opts.list}"` : ''} ${opts.mode ? `inputmode="${opts.mode}"` : ''} ${opts.prefix ? `data-prefix="${opts.prefix}"` : ''} autocomplete="off">`;
     return `<label class="fld"><span class="lbl">${label}${req}</span>
-      <input data-bind="${path}" type="${opts.type || 'text'}" value="${esc(v)}" placeholder="${esc(opts.ph || '')}" ${opts.list ? `list="${opts.list}"` : ''} ${opts.mode ? `inputmode="${opts.mode}"` : ''} autocomplete="off"></label>`;
+      ${opts.prefix ? `<span class="pfx-wrap"><span class="pfx">${opts.prefix}</span>${input}</span>` : input}</label>`;
+  }
+  // The WO is shown fixed in front of the box, so only the number is stored.
+  // If someone types "WO 12345" anyway, the extra WO is dropped.
+  function stripPrefix(v, prefix) {
+    return String(v || '').replace(new RegExp('^\\s*' + prefix + '[\\s\\-:#]*', 'i'), '').trim();
   }
   function chips(path, options, opts) {
     opts = opts || {};
@@ -348,7 +354,7 @@
       <h1>Work Order Completion Report</h1>
       ${errorsBox()}
       <section class="card"><h3>Job</h3>
-        <div class="row2">${field('Work Order No.', 'woNumber', { required: true, ph: 'e.g. 99001', mode: 'numeric' })}${field('Date completed', 'dateCompleted', { type: 'date' })}</div>
+        <div class="row2">${field('Work Order No.', 'woNumber', { required: true, ph: '99001', mode: 'numeric', prefix: 'WO' })}${field('Date completed', 'dateCompleted', { type: 'date' })}</div>
         ${field('Work Order Description', 'woDescription', { ph: 'As shown on the work order' })}
         ${field('Completed by', 'completedBy', { list: 'crew', required: true })}
       </section>
@@ -393,7 +399,7 @@
         ${field('Scope: what needs to be done and why', 'scope', { area: true, rows: 5, required: true, ph: 'Describe the problem, what work is needed, and why it matters' })}
         ${field('Location on site', 'location', { area: true, rows: 2, required: true, ph: 'e.g. Valve house east wall, beside the 240V GPO' })}
         ${field('Object / asset (if known)', 'object')}
-        ${p ? '' : `<div class="row2">${field('Original WO (optional)', 'originalWO', { mode: 'numeric' })}${field('Date raised', 'dateCompleted', { type: 'date' })}</div>`}
+        ${p ? '' : `<div class="row2">${field('Original WO (optional)', 'originalWO', { mode: 'numeric', prefix: 'WO' })}${field('Date raised', 'dateCompleted', { type: 'date' })}</div>`}
       </section>
       ${p ? '' : `<section class="card"><h3>Site <span class="req">*</span></h3>${siteTiles()}</section>`}
       <section class="card"><h3>Planning details</h3>
@@ -657,6 +663,7 @@
   document.addEventListener('input', e => {
     const el = e.target;
     if (el.dataset.bind && S.job) {
+      if (el.dataset.prefix) { const clean = stripPrefix(el.value, el.dataset.prefix); if (clean !== el.value) el.value = clean; }
       setPath(S.job, el.dataset.bind, el.type === 'checkbox' ? el.checked : el.value);
       if (el.tagName === 'TEXTAREA') autoGrow(el);
       saveSoon();
